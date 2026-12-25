@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Real-Time Sinhala Phonetic Typing</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 700px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+    textarea {
+      width: 100%;
+      height: 200px;
+      font-size: 18px;
+      padding: 12px;
+      box-sizing: border-box;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    .hint {
+      color: #555;
+      font-size: 14px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Sinhala Phonetic Typing</h2>
+  <textarea id="sinhalaBox" placeholder="Type Singlish here (e.g., ayuboowan, nnga, dhYa)..."></textarea>
+  <p class="hint">
+    <strong>Examples:</strong> 
+    aa (ආ), A / \a (ඇ), Aa / ae (ඈ), uu (ඌ), oo (ඕ), au (ඖ) | 
+    nnda (ඬ), nndha (ඳ), nnga (ඟ) | 
+    maR / ma\r (මර්), dhY / dh\y (ධ්‍ය)
+  </p>
+
+  <script>
+    const textarea = document.getElementById('sinhalaBox');
+
+    // Ordered from longest sequence to shortest to ensure multi-character rules match first
+    const mappingRules = [
+      // Nasals (Sanyaka)
+      { key: 'nndha', val: 'ඳ' },
+      { key: 'nnda', val: 'ඬ' },
+      { key: 'nnga', val: 'ඟ' },
+      { key: 'nndh', val: 'ඳ්' },
+      { key: 'nnd', val: 'ඬ්' },
+      { key: 'nng', val: 'ඟ්' },
+
+      // Special Auxiliaries (Yansaya & Repaya)
+      { key: '\\y', val: '්‍ය' },
+      { key: 'Y', val: '්‍ය' },
+      { key: '\\r', val: 'ර්' },
+      { key: 'R', val: 'ර්' },
+
+      // Consonant + Vowel Modifiers (Pillam) - applied when preceded by a Halant (්)
+      { key: '්ru', val: 'ෘ' },
+      { key: '්au', val: 'ෞ' },
+      { key: '්aa', val: 'ා' },
+      { key: '්Aa', val: 'ෑ' },
+      { key: '්A)', val: 'ෑ' },
+      { key: '්ae', val: 'ෑ' },
+      { key: '්\\a', val: 'ැ' },
+      { key: '්A', val: 'ැ' },
+      { key: '්ii', val: 'ී' },
+      { key: '්i', val: 'ි' },
+      { key: '්uu', val: 'ූ' },
+      { key: '්u)', val: 'ූ' },
+      { key: '්u', val: 'ු' },
+      { key: '්ee', val: 'ේ' },
+      { key: '්e', val: 'ෙ' },
+      { key: '්oo', val: 'ෝ' },
+      { key: '්o', val: 'ො' },
+      { key: '්I', val: 'ෛ' },
+      { key: '්a', val: '' }, // Inherent 'a' removes the Halant (්)
+
+      // Standalone Vowels
+      { key: 'aa', val: 'ආ' },
+      { key: 'Aa', val: 'ඈ' },
+      { key: 'A)', val: 'ඈ' },
+      { key: 'ae', val: 'ඈ' },
+      { key: '\\a', val: 'ඇ' },
+      { key: 'A', val: 'ඇ' },
+      { key: 'ii', val: 'ඊ' },
+      { key: 'i', val: 'ඉ' },
+      { key: 'uu', val: 'ඌ' },
+      { key: 'u)', val: 'ඌ' },
+      { key: 'u', val: 'උ' },
+      { key: 'ee', val: 'ඒ' },
+      { key: 'e', val: 'එ' },
+      { key: 'oo', val: 'ඕ' },
+      { key: 'o', val: 'ඔ' },
+      { key: 'au', val: 'ඖ' },
+      { key: 'I', val: 'ඓ' },
+      { key: 'a', val: 'අ' },
+
+      // Aspirated & Special Consonants (default with Halant ්)
+      { key: 'kh', val: 'ඛ්' },
+      { key: 'gh', val: 'ඝ්' },
+      { key: 'ch', val: 'ඡ්' },
+      { key: 'jh', val: 'ඣ්' },
+      { key: 'th', val: 'ථ්' },
+      { key: 'dh', val: 'ධ්' },
+      { key: 'ph', val: 'ඵ්' },
+      { key: 'bh', val: 'භ්' },
+      { key: 'sh', val: 'ශ්' },
+      { key: 'Sh', val: 'ෂ්' },
+      { key: 'Th', val: 'ඨ්' },
+      { key: 'Dh', val: 'ඪ්' },
+      { key: 'Lu', val: 'ළු' },
+      { key: 'L', val: 'ළ්' },
+      { key: 'N', val: 'ණ්' },
+      { key: 'T', val: 'ට්' },
+      { key: 'D', val: 'ඩ්' },
+
+      // Base Consonants (default with Halant ්)
+      { key: 'k', val: 'ක්' },
+      { key: 'g', val: 'ග්' },
+      { key: 'c', val: 'ච්' },
+      { key: 'j', val: 'ජ්' },
+      { key: 't', val: 'ත්' },
+      { key: 'd', val: 'ද්' },
+      { key: 'n', val: 'න්' },
+      { key: 'p', val: 'ප්' },
+      { key: 'b', val: 'බ්' },
+      { key: 'm', val: 'ම්' },
+      { key: 'y', val: 'ය්' },
+      { key: 'r', val: 'ර්' },
+      { key: 'l', val: 'ල්' },
+      { key: 'v', val: 'ව්' },
+      { key: 'w', val: 'ව්' },
+      { key: 's', val: 'ස්' },
+      { key: 'h', val: 'හ්' },
+      { key: 'f', val: 'ෆ්' }
+    ];
+
+    function convertText(text) {
+      let result = text;
+      for (const rule of mappingRules) {
+        result = result.split(rule.key).join(rule.val);
+      }
+      return result;
+    }
+
+    textarea.addEventListener('input', () => {
+      const start = textarea.selectionStart;
+      const original = textarea.value;
+      
+      // Only convert text up to the cursor so typing in the middle works smoothly
+      const beforeCursor = original.slice(0, start);
+      const afterCursor = original.slice(start);
+      
+      const convertedBefore = convertText(beforeCursor);
+      
+      if (convertedBefore !== beforeCursor) {
+        textarea.value = convertedBefore + afterCursor;
+        textarea.selectionStart = textarea.selectionEnd = convertedBefore.length;
+      }
+    });
+  </script>
+
+</body>
+</html>
