@@ -6,30 +6,69 @@
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
-      max-width: 700px;
+      max-width: 720px;
       margin: 40px auto;
       padding: 0 20px;
+      color: #222;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+      margin-top: 18px;
     }
     textarea {
       width: 100%;
-      height: 200px;
+      height: 150px;
       font-size: 18px;
       padding: 12px;
       box-sizing: border-box;
       border: 1px solid #ccc;
       border-radius: 6px;
+      resize: vertical;
+    }
+    #unicodeOutput {
+      background-color: #f9fafb;
+    }
+    .actions {
+      margin-top: 10px;
+      display: flex;
+      gap: 10px;
+    }
+    button {
+      padding: 8px 14px;
+      font-size: 14px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #f0f0f0;
     }
     .hint {
       color: #555;
       font-size: 14px;
-      margin-top: 8px;
+      margin-top: 14px;
+      line-height: 1.5;
     }
   </style>
 </head>
 <body>
 
   <h2>Sinhala Phonetic Typing</h2>
-  <textarea id="sinhalaBox" placeholder="Type Singlish here (e.g., ayuboowan, nnga, dhYa)..."></textarea>
+
+  <label for="singlishInput">Type Singlish Here:</label>
+  <textarea id="singlishInput" placeholder="e.g., mama dhAn hithan innea"></textarea>
+
+  <label for="unicodeOutput">Sinhala Unicode Result:</label>
+  <textarea id="unicodeOutput" readonly placeholder="මම දැන් හිතන් ඉන්නේ"></textarea>
+
+  <div class="actions">
+    <button id="copyBtn" type="button">Copy Unicode</button>
+    <button id="clearBtn" type="button">Clear</button>
+  </div>
+
   <p class="hint">
     <strong>Examples:</strong> 
     aa (ආ), A / \a (ඇ), Aa / ae (ඈ), uu (ඌ), oo (ඕ), au (ඖ) | 
@@ -38,9 +77,12 @@
   </p>
 
   <script>
-    const textarea = document.getElementById('sinhalaBox');
+    const singlishInput = document.getElementById('singlishInput');
+    const unicodeOutput = document.getElementById('unicodeOutput');
+    const copyBtn = document.getElementById('copyBtn');
+    const clearBtn = document.getElementById('clearBtn');
 
-    // Ordered from longest sequence to shortest to ensure multi-character rules match first
+    // Ordered from longest sequence to shortest so multi-character rules match first
     const mappingRules = [
       // Nasals (Sanyaka)
       { key: 'nndha', val: 'ඳ' },
@@ -71,6 +113,7 @@
       { key: '්u)', val: 'ූ' },
       { key: '්u', val: 'ු' },
       { key: '්ee', val: 'ේ' },
+      { key: '්ea', val: 'ේ' },
       { key: '්e', val: 'ෙ' },
       { key: '්oo', val: 'ෝ' },
       { key: '්o', val: 'ො' },
@@ -90,6 +133,7 @@
       { key: 'u)', val: 'ඌ' },
       { key: 'u', val: 'උ' },
       { key: 'ee', val: 'ඒ' },
+      { key: 'ea', val: 'ඒ' },
       { key: 'e', val: 'එ' },
       { key: 'oo', val: 'ඕ' },
       { key: 'o', val: 'ඔ' },
@@ -145,20 +189,20 @@
       return result;
     }
 
-    textarea.addEventListener('input', () => {
-      const start = textarea.selectionStart;
-      const original = textarea.value;
-      
-      // Only convert text up to the cursor so typing in the middle works smoothly
-      const beforeCursor = original.slice(0, start);
-      const afterCursor = original.slice(start);
-      
-      const convertedBefore = convertText(beforeCursor);
-      
-      if (convertedBefore !== beforeCursor) {
-        textarea.value = convertedBefore + afterCursor;
-        textarea.selectionStart = textarea.selectionEnd = convertedBefore.length;
-      }
+    singlishInput.addEventListener('input', () => {
+      unicodeOutput.value = convertText(singlishInput.value);
+    });
+
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(unicodeOutput.value);
+      copyBtn.textContent = 'Copied!';
+      setTimeout(() => { copyBtn.textContent = 'Copy Unicode'; }, 1500);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      singlishInput.value = '';
+      unicodeOutput.value = '';
+      singlishInput.focus();
     });
   </script>
 
